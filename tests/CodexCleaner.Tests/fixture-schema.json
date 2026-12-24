@@ -233,7 +233,7 @@
     {
       "name": "idx_threads_attached_parent",
       "type": "index",
-      "sql": "CREATE INDEX idx_threads_attached_parent ON threads(attached_thread_parent_id)\r\n    WHERE attached_thread_parent_id IS NOT NULL"
+      "sql": "CREATE INDEX idx_threads_attached_parent\r\n    ON threads(attached_thread_parent_id, archived)\r\n    WHERE attached_thread_parent_id IS NOT NULL"
     },
     {
       "name": "guardian_review_feedback",
@@ -244,6 +244,26 @@
       "name": "thread_read_receipts",
       "type": "table",
       "sql": "CREATE TABLE thread_read_receipts (\r\n    thread_id TEXT PRIMARY KEY NOT NULL,\r\n    first_unread_turn TEXT,\r\n    revision TEXT NOT NULL,\r\n    last_published_turn TEXT\r\n)"
+    },
+    {
+      "name": "idx_threads_interactive_created_at_ms",
+      "type": "index",
+      "sql": "CREATE INDEX idx_threads_interactive_created_at_ms\r\n    ON threads(archived, created_at_ms DESC, id DESC)\r\n    WHERE archived = 0 AND preview <> '' AND attached_thread_parent_id IS NULL\r\n        AND source IN ('cli', 'vscode', '{\"custom\":\"atlas\"}', '{\"custom\":\"chatgpt\"}')"
+    },
+    {
+      "name": "idx_threads_interactive_recency_at_ms",
+      "type": "index",
+      "sql": "CREATE INDEX idx_threads_interactive_recency_at_ms\r\n    ON threads(archived, recency_at_ms DESC, id DESC)\r\n    WHERE archived = 0 AND preview <> '' AND attached_thread_parent_id IS NULL\r\n        AND source IN ('cli', 'vscode', '{\"custom\":\"atlas\"}', '{\"custom\":\"chatgpt\"}')"
+    },
+    {
+      "name": "idx_threads_interactive_updated_at_ms",
+      "type": "index",
+      "sql": "CREATE INDEX idx_threads_interactive_updated_at_ms\r\n    ON threads(archived, updated_at_ms DESC, id DESC)\r\n    WHERE archived = 0 AND preview <> '' AND attached_thread_parent_id IS NULL\r\n        AND source IN ('cli', 'vscode', '{\"custom\":\"atlas\"}', '{\"custom\":\"chatgpt\"}')"
+    },
+    {
+      "name": "session_model_ids",
+      "type": "table",
+      "sql": "CREATE TABLE session_model_ids (\r\n    session_id TEXT NOT NULL,\r\n    kind TEXT NOT NULL,\r\n    external_key TEXT NOT NULL,\r\n    ordinal INTEGER NOT NULL CHECK (ordinal >= 0),\r\n    initial_state TEXT,\r\n    PRIMARY KEY (session_id, kind, external_key),\r\n    UNIQUE (session_id, kind, ordinal),\r\n    CHECK ((ordinal = 0) = (initial_state IS NOT NULL))\r\n)"
     }
   ],
   "memories_1.sqlite": [

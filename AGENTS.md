@@ -1,7 +1,10 @@
 # AGENTS
 
 - 测试：`dotnet test tests/CodexCleaner.Tests -c Release`（合成数据，不碰真实库）
-- 发版：改 csproj `<Version>` + `docs/CHANGELOG.md` 新增 `## x.y.z` → commit/push → `git tag vx.y.z` 并推送，CI 测试、编译并创建 Release（exe + SHA256SUMS）。`dist/` 为临时输出，用完即删
+- **修复与发版**。本项目的产品修复默认交付到 GitHub 正式版，项目维护者已授权提交、推送和发布。用户明确限制为本地修改时按当次要求执行。
+  1. 从官方仓库 `XiaoBai620/CodexCleaner` 的 `main` 开始，核对 GitHub 的正式版本和标签。工作目录没有 Git 元数据时，临时克隆官方仓库，只移植本次改动。
+  2. 修复默认递增补丁版本。同步修改 `src/CodexCleaner/CodexCleaner.csproj` 的 `<Version>` 和 `docs/CHANGELOG.md` 的 `## x.y.z`，运行上面的合成测试。
+  3. 提交并推送 `main`，为该提交创建并推送 `vx.y.z` 标签。等待 `.github/workflows/ci.yml` 发布，核对 GitHub 最新正式版的标签、`CodexCleaner.exe` 和 `SHA256SUMS.txt`。这是内置更新可用的验收条件。临时克隆和 `dist/` 用完即删。
 - 图标：`python scripts/make_icon.py`（需要 Pillow）重新生成 `src/CodexCleaner/app.ico`，图形为 ChatGPT 标志，也作为嵌入资源供窗口左上角显示
 - 配色集中在 `DesktopTheme.cs`（ChatGPT 风格），界面代码不要直接写 `Color.FromArgb`
 - 界面截图：设置 `CODEXCLEANER_TEST_SCREENSHOTS=<目录>` 后运行 `UpdateUiTests`；`DrawToBitmap` 画不出无边框的搜索框，属正常现象

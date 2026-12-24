@@ -182,7 +182,7 @@ public sealed partial class Cleaner
         foreach (var name in Directory.EnumerateFiles(Safe(DataRoot)).Select(Path.GetFileName))
             if (VersionedDatabase().IsMatch(name!) && !Catalog.Schemas.ContainsKey(name!))
                 databases[name!] = new DatabaseStatus(true, false, "发现其他版本的聊天数据库，本工具尚未验证。");
-        foreach (var (rel, expected) in Catalog.Schemas)
+        foreach (var rel in Catalog.Schemas.Keys)
         {
             try
             {
@@ -192,7 +192,9 @@ public sealed partial class Cleaner
                 foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
                     if (Stat(rel + suffix) is { } sidecar && !IndependentFile(sidecar)) throw new CleanerException("数据库附属文件不是独立普通文件。");
                 using var db = Db.Open(entry.FullName, writable: false);
-                databases[rel] = Db.SchemaHash(db) == expected ? new DatabaseStatus(true, true) : new DatabaseStatus(true, false, "数据库结构与已验证版本不同；只允许浏览。");
+                databases[rel] = Catalog.SupportsSchema(rel, Db.SchemaHash(db))
+                    ? new DatabaseStatus(true, true)
+                    : new DatabaseStatus(true, false, "数据库结构与已验证版本不同；只允许浏览。");
             }
             catch (Exception e) when (e is CleanerException or IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
             {

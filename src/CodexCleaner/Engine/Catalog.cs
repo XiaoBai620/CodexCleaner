@@ -1,11 +1,13 @@
 namespace CodexCleaner.Engine;
 
-// Storage layout observed on 2026-10-31. These are not a stable Codex API; any schema change disables writes.
+// Only these exact storage layouts have been checked for safe writes.
 internal static class Catalog
 {
+    private const string LegacyStateSchema = "8c829eff66f38fbaa1edc0a89e2c148f755569dab3ae6bd3bd572e8cf636dc8c";
+
     public static readonly IReadOnlyDictionary<string, string> Schemas = new Dictionary<string, string>
     {
-        ["state_5.sqlite"] = "8c829eff66f38fbaa1edc0a89e2c148f755569dab3ae6bd3bd572e8cf636dc8c",
+        ["state_5.sqlite"] = "a03b2e3bb9bd15d973fa5e5f95adb6ec07df20e7c6c4652d8fee64c008725554",
         ["thread_history_1.sqlite"] = "96ed60adb80f45d47f2735ef546fb6880d87552b1c85df5432b41e3884e49610",
         ["memories_1.sqlite"] = "da722ff7607ab390384b30c26de1e45bf0a6a991ceaf3a9ff24bb06046668f55",
         ["logs_2.sqlite"] = "0ced295540ebe7cdee7f1be50bc9989a2db63b8b33e9588c7c1f2918eb06cced",
@@ -13,6 +15,10 @@ internal static class Catalog
         ["queue_1.sqlite"] = "93dbfc824a719acb2a513bc4de1932f7ab3ee979bb197f5638e3fe5b61fd5553",
         ["sqlite/codex-dev.db"] = "55f16b86b9e32e53b6c5dac23df73002781a3de8294c8aa840bb3424e8dc808e",
     };
+
+    public static bool SupportsSchema(string database, string fingerprint) =>
+        (Schemas.TryGetValue(database, out var current) && fingerprint == current)
+        || (database == "state_5.sqlite" && fingerprint == LegacyStateSchema);
 
     public static readonly string[] MemoryDirs = ["memories", "memories_v2", "memories_extensions"];
     public static readonly string[] GlobalFiles = [".codex-global-state.json", ".codex-global-state.json.bak"];

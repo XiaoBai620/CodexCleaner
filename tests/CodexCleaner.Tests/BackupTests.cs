@@ -105,6 +105,53 @@ public sealed class BackupTests
         f.AssertNoTransactions();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SessionModelIdsRemainAvailableToSurvivingChats(bool live)
+    {
+        using var f = new Fixture();
+        f.Running = live;
+        using (var db = f.Open("state_5.sqlite"))
+        {
+            Fixture.Exec(db, "UPDATE threads SET attached_thread_parent_id=$p0 WHERE id=$p1", Ids[0], Ids[1]);
+            Fixture.Exec(db, "INSERT INTO session_model_ids VALUES ($p0,'tool','first',0,'seed'), ($p0,'tool','second',1,NULL), ($p1,'tool','first',0,'other seed')", Ids[0], Fixture.Stale);
+        }
+        var before = Rows(f, "state_5.sqlite", "session_model_ids");
+        var snapshot = f.Cleaner.Snapshot();
+        Assert.True(snapshot.Databases["state_5.sqlite"].Supported, snapshot.Databases["state_5.sqlite"].Reason);
+        var backup = Delete(f);
+
+        Assert.Equal(Ids[1], Assert.Single(f.Rows("state_5.sqlite", "threads"))["id"]);
+        Assert.Equal(before, Rows(f, "state_5.sqlite", "session_model_ids"));
+        f.Running = false;
+        Assert.Equal(1, f.Cleaner.Restore(backup.Path, [Ids[0]]).Restored);
+        Assert.Equal(before, Rows(f, "state_5.sqlite", "session_model_ids"));
+    }
+
+    [Fact]
+    public void LegacyStateBackupRestoresOnlyWhenItsSchemaMatches()
+    {
+        using var f = new Fixture();
+        string modelIdTable;
+        using (var db = f.Open("state_5.sqlite"))
+        {
+            modelIdTable = (string)Db.Scalar(db, "SELECT sql FROM sqlite_schema WHERE name='session_model_ids'")!;
+            Fixture.Exec(db, "DROP TABLE session_model_ids");
+        }
+        var backup = Delete(f);
+
+        using (var db = f.Open("state_5.sqlite")) Fixture.Exec(db, modelIdTable);
+        Assert.True(f.Cleaner.Snapshot().Databases["state_5.sqlite"].Supported);
+        Assert.Throws<CleanerException>(() => f.Cleaner.Restore(backup.Path, [Ids[0]]));
+        Assert.Equal(Ids[1], Assert.Single(f.Rows("state_5.sqlite", "threads"))["id"]);
+        Assert.False(File.Exists(f.RolloutPaths[0]));
+
+        using (var db = f.Open("state_5.sqlite")) Fixture.Exec(db, "DROP TABLE session_model_ids");
+        Assert.Equal(1, f.Cleaner.Restore(backup.Path, [Ids[0]]).Restored);
+        Assert.Equal(2, f.Rows("state_5.sqlite", "threads").Count);
+    }
+
     [Fact]
     public void AlreadyExistingChatIsSkippedTogetherWithItsAssociatedContent()
     {

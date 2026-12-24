@@ -204,7 +204,7 @@ public sealed partial class Cleaner
                 if (entry is not null) throw new CleanerException($"数据库存在状态与备份时不同：{rel}");
                 continue;
             }
-            if (!Catalog.Schemas.TryGetValue(rel, out var supported) || expected != supported || !IndependentFile(entry))
+            if (!Catalog.SupportsSchema(rel, expected) || !IndependentFile(entry))
                 throw new CleanerException($"数据库结构或存在状态与备份不兼容：{rel}");
             using var db = Db.Open(Data(rel), writable: false);
             if (Db.SchemaHash(db) != expected) throw new CleanerException($"数据库结构与备份不兼容：{rel}");
@@ -317,13 +317,13 @@ public sealed partial class Cleaner
         try
         {
             SaveBackupManifest(package);
-            foreach (var (rel, supported) in Catalog.Schemas)
+            foreach (var rel in Catalog.Schemas.Keys)
             {
                 if (Stat(rel) is null) { manifest.Schemas[rel] = null; continue; }
                 if (!IndependentFile(Stat(rel))) throw new CleanerException($"数据库无法安全备份：{rel}");
                 using var source = Db.Open(Data(rel), writable: false);
                 var schema = Db.SchemaHash(source);
-                if (schema != supported) throw new CleanerException($"数据库结构未验证：{rel}");
+                if (!Catalog.SupportsSchema(rel, schema)) throw new CleanerException($"数据库结构未验证：{rel}");
                 manifest.Schemas[rel] = schema;
                 manifest.Migrations[rel] = MigrationFingerprint(source, rel);
                 var work = plan.Databases.FirstOrDefault(work => work.Path == rel);
