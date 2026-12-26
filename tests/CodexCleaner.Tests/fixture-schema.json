@@ -340,6 +340,21 @@
       "sql": "CREATE UNIQUE INDEX idx_thread_realtime_items_page\r\n    ON thread_realtime_items(thread_id, rollout_ordinal)"
     },
     {
+      "name": "idx_thread_realtime_observed",
+      "type": "index",
+      "sql": "CREATE INDEX idx_thread_realtime_observed\r\n    ON thread_realtime_items(thread_id, json_extract(item_json, '$.observed_at_ms'), rollout_ordinal, item_id)\r\n    WHERE json_extract(item_json, '$.observed_at_ms') IS NOT NULL"
+    },
+    {
+      "name": "idx_thread_realtime_session_observed",
+      "type": "index",
+      "sql": "CREATE INDEX idx_thread_realtime_session_observed\r\n    ON thread_realtime_items(thread_id, json_extract(item_json, '$.realtime_session_id'), json_extract(item_json, '$.observed_at_ms'), rollout_ordinal, item_id)\r\n    WHERE json_extract(item_json, '$.observed_at_ms') IS NOT NULL"
+    },
+    {
+      "name": "idx_thread_realtime_session_position",
+      "type": "index",
+      "sql": "CREATE INDEX idx_thread_realtime_session_position\r\n    ON thread_realtime_items(thread_id, json_extract(item_json, '$.realtime_session_id'), rollout_ordinal, item_id)\r\n    WHERE json_extract(item_json, '$.observed_at_ms') IS NOT NULL"
+    },
+    {
       "name": "idx_thread_turns_end_page",
       "type": "index",
       "sql": "CREATE INDEX idx_thread_turns_end_page\r\n    ON thread_turns(thread_id, rollout_end_ordinal, turn_id)\r\n    WHERE rollout_end_ordinal IS NOT NULL"
@@ -352,7 +367,7 @@
     {
       "name": "thread_history_projection_state",
       "type": "table",
-      "sql": "CREATE TABLE thread_history_projection_state (\r\n    thread_id TEXT PRIMARY KEY,\r\n    next_rollout_byte_offset INTEGER NOT NULL,\r\n    next_rollout_ordinal INTEGER NOT NULL\r\n)"
+      "sql": "CREATE TABLE thread_history_projection_state (\r\n    thread_id TEXT PRIMARY KEY,\r\n    next_rollout_byte_offset INTEGER NOT NULL,\r\n    next_rollout_ordinal INTEGER NOT NULL\r\n, items_revision TEXT, items_revision_byte_offset INTEGER)"
     },
     {
       "name": "thread_items",
@@ -372,7 +387,7 @@
     {
       "name": "thread_turns",
       "type": "table",
-      "sql": "CREATE TABLE thread_turns (\r\n    thread_id TEXT NOT NULL,\r\n    turn_id TEXT NOT NULL,\r\n    rollout_ordinal INTEGER NOT NULL,\r\n    status TEXT NOT NULL,\r\n    error_json TEXT,\r\n    started_at INTEGER,\r\n    completed_at INTEGER,\r\n    duration_ms INTEGER,\r\n    first_user_item_id TEXT,\r\n    final_agent_item_id TEXT, rollout_byte_offset INTEGER, rollout_end_ordinal INTEGER, rollout_end_byte_offset INTEGER, root_turn_id TEXT,\r\n    PRIMARY KEY (thread_id, turn_id)\r\n)"
+      "sql": "CREATE TABLE thread_turns (\r\n    thread_id TEXT NOT NULL,\r\n    turn_id TEXT NOT NULL,\r\n    rollout_ordinal INTEGER NOT NULL,\r\n    status TEXT NOT NULL,\r\n    error_json TEXT,\r\n    started_at INTEGER,\r\n    completed_at INTEGER,\r\n    duration_ms INTEGER,\r\n    first_user_item_id TEXT,\r\n    final_agent_item_id TEXT, rollout_byte_offset INTEGER, rollout_end_ordinal INTEGER, rollout_end_byte_offset INTEGER, root_turn_id TEXT, client_turn_id TEXT,\r\n    PRIMARY KEY (thread_id, turn_id)\r\n)"
     }
   ],
   "logs_2.sqlite": [

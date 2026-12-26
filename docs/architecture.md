@@ -45,6 +45,8 @@
 
 `state_5.sqlite` 支持此次验证的迁移 62 和 64 对应的结构指纹。新增的 `session_model_ids` 按会话归属，根聊天和子聊天可以共用。清理允许单独删除根聊天，因此保留这张表中的映射。
 
+`thread_history_1.sqlite` 支持迁移 8 和 11 对应的结构指纹；迁移 9 只新增索引，指纹不变。迁移 10、11 新增的 `thread_turns.client_turn_id`、`thread_history_projection_state.items_revision` 和 `items_revision_byte_offset` 是已清理表内的列，随聊天行删除、备份和恢复，没有新增引用聊天 ID 的表。上游 `delete_thread` 同样只清理 `thread_items`、`thread_realtime_items`、`thread_turns` 和 `thread_history_projection_state` 四张表。
+
 适配新版 Codex 时，除了更新指纹和 `fixture-schema.json`，还要逐个核查新增的表、列、触发器和级联关系是否引用聊天 ID，并补充对应的删除动作和回归测试。
 
 原始会话文件必须位于 `sessions/` 或 `archived_sessions/`，且首行 `session_meta` 的 ID 与聊天一致。目录与扩展名匹配遵循 Windows 不区分大小写的规则。已验证路径的正文缺失时可以清理残留记录。

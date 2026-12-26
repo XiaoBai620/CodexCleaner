@@ -3,12 +3,17 @@ namespace CodexCleaner.Engine;
 // Only these exact storage layouts have been checked for safe writes.
 internal static class Catalog
 {
-    private const string LegacyStateSchema = "8c829eff66f38fbaa1edc0a89e2c148f755569dab3ae6bd3bd572e8cf636dc8c";
+    // Earlier verified layouts that older Codex versions still write. thread_history_1.sqlite migration 9 only adds indexes, which the fingerprint ignores.
+    private static readonly IReadOnlyDictionary<string, string> LegacySchemas = new Dictionary<string, string>
+    {
+        ["state_5.sqlite"] = "8c829eff66f38fbaa1edc0a89e2c148f755569dab3ae6bd3bd572e8cf636dc8c",
+        ["thread_history_1.sqlite"] = "96ed60adb80f45d47f2735ef546fb6880d87552b1c85df5432b41e3884e49610",
+    };
 
     public static readonly IReadOnlyDictionary<string, string> Schemas = new Dictionary<string, string>
     {
         ["state_5.sqlite"] = "a03b2e3bb9bd15d973fa5e5f95adb6ec07df20e7c6c4652d8fee64c008725554",
-        ["thread_history_1.sqlite"] = "96ed60adb80f45d47f2735ef546fb6880d87552b1c85df5432b41e3884e49610",
+        ["thread_history_1.sqlite"] = "d9bd0310226261ec8224370ef1d1e8c7b9bbbe327ed906749a1bb0034931a39d",
         ["memories_1.sqlite"] = "da722ff7607ab390384b30c26de1e45bf0a6a991ceaf3a9ff24bb06046668f55",
         ["logs_2.sqlite"] = "0ced295540ebe7cdee7f1be50bc9989a2db63b8b33e9588c7c1f2918eb06cced",
         ["goals_1.sqlite"] = "94f1ccfb1a050966dee766b9c0a037040882ac7eb2b0b38571163792d1f4bdc9",
@@ -18,7 +23,7 @@ internal static class Catalog
 
     public static bool SupportsSchema(string database, string fingerprint) =>
         (Schemas.TryGetValue(database, out var current) && fingerprint == current)
-        || (database == "state_5.sqlite" && fingerprint == LegacyStateSchema);
+        || (LegacySchemas.TryGetValue(database, out var legacy) && fingerprint == legacy);
 
     public static readonly string[] MemoryDirs = ["memories", "memories_v2", "memories_extensions"];
     public static readonly string[] GlobalFiles = [".codex-global-state.json", ".codex-global-state.json.bak"];

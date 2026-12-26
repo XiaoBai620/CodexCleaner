@@ -94,6 +94,8 @@ public sealed class BackupTests
         Assert.Equal(1, result.Restored);
         Assert.Empty(result.Skipped);
         Assert.Equal(before, Contents(f));
+        Assert.Equal("synthetic-client-turn", f.Rows("thread_history_1.sqlite", "thread_turns").Single(row => (string)row["thread_id"]! == Ids[0])["client_turn_id"]);
+        Assert.Equal("synthetic-revision", f.Rows("thread_history_1.sqlite", "thread_history_projection_state").Single(row => (string)row["thread_id"]! == Ids[0])["items_revision"]);
         Assert.Equal(otherRevision, Revision(f, Ids[1]));
         Assert.True(Revision(f, Ids[0]) > otherRevision);
         Assert.True((long)f.Rows("sqlite/codex-dev.db", "local_thread_catalog_metadata").Single()["catalog_revision"]! > 42L);
@@ -150,6 +152,50 @@ public sealed class BackupTests
         using (var db = f.Open("state_5.sqlite")) Fixture.Exec(db, "DROP TABLE session_model_ids");
         Assert.Equal(1, f.Cleaner.Restore(backup.Path, [Ids[0]]).Restored);
         Assert.Equal(2, f.Rows("state_5.sqlite", "threads").Count);
+    }
+
+    // thread_history_1.sqlite migrations 9-11: realtime indexes, thread_turns.client_turn_id and the projection items_revision pair.
+    private static void DowngradeThreadHistory(Fixture f)
+    {
+        using var db = f.Open("thread_history_1.sqlite");
+        foreach (var index in new[] { "idx_thread_realtime_observed", "idx_thread_realtime_session_observed", "idx_thread_realtime_session_position" })
+            Fixture.Exec(db, $"DROP INDEX IF EXISTS {index}");
+        Fixture.Exec(db, "ALTER TABLE thread_turns DROP COLUMN client_turn_id");
+        Fixture.Exec(db, "ALTER TABLE thread_history_projection_state DROP COLUMN items_revision");
+        Fixture.Exec(db, "ALTER TABLE thread_history_projection_state DROP COLUMN items_revision_byte_offset");
+    }
+
+    private static void UpgradeThreadHistory(Fixture f)
+    {
+        using var db = f.Open("thread_history_1.sqlite");
+        Fixture.Exec(db, "ALTER TABLE thread_turns ADD COLUMN client_turn_id TEXT");
+        Fixture.Exec(db, "ALTER TABLE thread_history_projection_state ADD COLUMN items_revision TEXT");
+        Fixture.Exec(db, "ALTER TABLE thread_history_projection_state ADD COLUMN items_revision_byte_offset INTEGER");
+    }
+
+    [Fact]
+    public void LegacyThreadHistoryBackupRestoresOnlyWhenItsSchemaMatches()
+    {
+        using var f = new Fixture();
+        DowngradeThreadHistory(f);
+        using (var db = f.Open("thread_history_1.sqlite")) Assert.NotEqual(Catalog.Schemas["thread_history_1.sqlite"], Db.SchemaHash(db));
+        var legacy = f.Cleaner.Snapshot().Databases["thread_history_1.sqlite"];
+        Assert.True(legacy.Supported, legacy.Reason);
+        var before = Contents(f);
+        var backup = Delete(f);
+        Assert.DoesNotContain(Ids[0], Contents(f)["thread_history_1.sqlite/thread_turns"]);
+        Assert.DoesNotContain(Ids[0], Contents(f)["thread_history_1.sqlite/thread_history_projection_state"]);
+
+        UpgradeThreadHistory(f);
+        using (var db = f.Open("thread_history_1.sqlite")) Assert.Equal(Catalog.Schemas["thread_history_1.sqlite"], Db.SchemaHash(db));
+        Assert.True(f.Cleaner.Snapshot().Databases["thread_history_1.sqlite"].Supported);
+        Assert.Throws<CleanerException>(() => f.Cleaner.Restore(backup.Path, [Ids[0]]));
+        Assert.Equal(Ids[1], Assert.Single(f.Rows("state_5.sqlite", "threads"))["id"]);
+        Assert.False(File.Exists(f.RolloutPaths[0]));
+
+        DowngradeThreadHistory(f);
+        Assert.Equal(1, f.Cleaner.Restore(backup.Path, [Ids[0]]).Restored);
+        Assert.Equal(before, Contents(f));
     }
 
     [Fact]

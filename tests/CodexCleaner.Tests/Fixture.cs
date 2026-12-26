@@ -80,10 +80,10 @@ public sealed class Fixture : IDisposable
             using var transaction = db.BeginTransaction();
             foreach (var id in Ids)
             {
-                Insert(db, "thread_turns", new() { ["thread_id"] = id, ["turn_id"] = "turn", ["rollout_ordinal"] = 1L, ["status"] = "completed" });
+                Insert(db, "thread_turns", new() { ["thread_id"] = id, ["turn_id"] = "turn", ["rollout_ordinal"] = 1L, ["status"] = "completed", ["client_turn_id"] = "synthetic-client-turn" });
                 Insert(db, "thread_items", new() { ["thread_id"] = id, ["turn_id"] = "turn", ["item_id"] = "item", ["rollout_ordinal"] = 1L, ["created_at_ms"] = 1L, ["item_json"] = "{\"text\":\"invented message\"}", ["item_type"] = "message" });
                 Insert(db, "thread_realtime_items", new() { ["thread_id"] = id, ["item_id"] = "realtime", ["rollout_ordinal"] = 2L, ["created_at_ms"] = 2L, ["item_type"] = "message", ["item_json"] = "{\"text\":\"invented realtime\"}" });
-                Insert(db, "thread_history_projection_state", new() { ["thread_id"] = id, ["next_rollout_byte_offset"] = 0L, ["next_rollout_ordinal"] = 3L });
+                Insert(db, "thread_history_projection_state", new() { ["thread_id"] = id, ["next_rollout_byte_offset"] = 0L, ["next_rollout_ordinal"] = 3L, ["items_revision"] = "synthetic-revision", ["items_revision_byte_offset"] = 0L });
             }
             transaction.Commit();
         }

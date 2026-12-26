@@ -9,7 +9,7 @@
 - 配色集中在 `DesktopTheme.cs`（ChatGPT 风格），界面代码不要直接写 `Color.FromArgb`
 - 界面截图：设置 `CODEXCLEANER_TEST_SCREENSHOTS=<目录>` 后运行 `UpdateUiTests`；`DrawToBitmap` 画不出无边框的搜索框，属正常现象
 - 真实数据：`%USERPROFILE%\.codex`（或 `CODEX_HOME`）只允许只读访问。删除、恢复与故障注入测试只用合成数据；性能和界面测量先复制到 `%TEMP%`（SQLite 用只读源连接和 backup API，其余普通文件直接复制，不跟随链接），将 `CODEX_HOME` 与事务/备份目录指向隔离位置，测后删掉副本。报告只留统计和耗时，不留聊天内容、凭证或真实路径列表
-- Codex 升级后结构指纹会变：同步更新 `Engine/Catalog.cs` 的 `Schemas` 和 `tests/CodexCleaner.Tests/fixture-schema.json`，并核查新表是否引用聊天 ID
+- Codex 升级后结构指纹会变：同步更新 `Engine/Catalog.cs` 的 `Schemas`（上一版已验证指纹移入 `LegacySchemas`，继续支持旧版 Codex）和 `tests/CodexCleaner.Tests/fixture-schema.json`，并核查新表是否引用聊天 ID
 - 运行中清理依赖上游 `codex-rs/thread-store/src/local/writer_lock.rs`（写入锁）、`rollout/src/maintenance.rs`（整理锁）、`rollout/src/rollout_reference_index.rs`（分叉引用）；上游改动时同步核对
 - 查看对话的 `ChatView.cs` / `ChatLayout.cs` 移植自 DevinCleaner，修改时可对照同步
 - 持久备份：`%LOCALAPPDATA%\CodexCleaner\Backups` 与临时 `Transactions` 分开；离线/运行中删除都先备份校验，失效引用修复只使用事务回滚。备份目录、数据目录和事务目录互不包含，所有访问继续经过路径及独立文件检查
